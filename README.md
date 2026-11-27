@@ -76,11 +76,14 @@ MCU message types:
 | S08 | AQI | number |
 | S14 | Ambient light | number |
 | E01 | Error code (A230) | 00 = none |
-| A05, P04, V01 | unknown | 01, 60, "" on this unit |
+| V01 | WiFi module version the MCU remembers | echoes the `MIB:OK` number, e.g. 7596 |
+| A05, P04 | unknown | 01, 60 on this unit |
 | V02 | MCU firmware | e.g. 1.0.2 |
 
 - **Confirmed on this unit** by capturing the app's commands: A02, A03, A04, A07.
 - **Taken from the esphome-winix-c545 source:** the sensor and filter keys (S07, S08, S14, A21, P01).
+- **After a power-up,** the MCU's first A220 reports `"S07":"1.0","S08":"0"` as a warm-up placeholder. The sketch normalises S07 to `"01"`.
+- **The purifier keeps its mode, fan and plasma settings** across a power cycle.
 
 ## Repository layout
 

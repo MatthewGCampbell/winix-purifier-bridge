@@ -60,7 +60,10 @@ String kvGet(const String& k) {
   for (int i = 0; i < kvCount; i++) if (kvKey[i] == k) return kvVal[i];
   return "";
 }
-void kvSet(const String& k, const String& v) {
+void kvSet(const String& k, const String& vIn) {
+  String v = vIn;
+  // The first A220 after a purifier boot reports the indicator as "1.0" instead of "01".
+  if (k == "S07" && v.indexOf('.') >= 0) { int n = v.toInt(); v = (n < 10 ? "0" : "") + String(n); }
   for (int i = 0; i < kvCount; i++) if (kvKey[i] == k) { kvVal[i] = v; return; }
   if (kvCount < MAX_KV) { kvKey[kvCount] = k; kvVal[kvCount] = v; kvCount++; }
 }
