@@ -1,0 +1,5 @@
+# Real credentials - never commit. Copy arduino_secrets.example.h to arduino_secrets.h.
+WinixMqtt/arduino_secrets.h
+__pycache__/
+*.pyc
+.DS_Store
