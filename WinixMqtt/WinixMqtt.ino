@@ -82,6 +82,7 @@ void kvMerge(const String& json) {
 }
 // The MCU only sends A240 (filter lifetime P01, versions) when *it* boots, so keep a copy in EEPROM.
 const int EE_MAGIC_ADDR = 0, EE_DATA_ADDR = 4;
+const char* A240_DEFAULT_P01 = "6480";      // filter lifetime (h) captured from this purifier's A240
 const uint32_t EE_MAGIC = 0x57494E58;      // "WINX"
 struct Saved { char p01[8]; char p04[8]; char v01[8]; char v02[12]; };
 void saveA240() {
@@ -97,7 +98,14 @@ void saveA240() {
 void loadA240() {
   uint32_t magic = 0;
   EEPROM.get(EE_MAGIC_ADDR, magic);
-  if (magic != EE_MAGIC) return;
+  if (magic != EE_MAGIC) {
+    // Nothing saved yet. The MCU only sends A240 when it boots (it ignores DEVICEREADY /
+    // CONNECT OK / A24x requests while running), so start from the values captured on this
+    // unit. A real A240 replaces them and is saved.
+    kvSet("P01", A240_DEFAULT_P01);
+    Serial.println(F("no saved A240 - using captured default filter lifetime"));
+    return;
+  }
   Saved d;
   EEPROM.get(EE_DATA_ADDR, d);
   d.p01[7] = d.p04[7] = d.v01[7] = d.v02[11] = 0;
@@ -374,6 +382,8 @@ void onMqtt(int size) {
   } else if (what == "oem_wifi") {
     setOem(msg == "ON");
     if (msg != "ON") { delay(200); announceModule(); }
+  } else if (what == "mcu_line") {          // debug: send any raw line, e.g. *ICT*AWS_IND:CONNECT OK
+    toMcu(msg);
   } else if (what == "refresh") {
     requestState();
   }

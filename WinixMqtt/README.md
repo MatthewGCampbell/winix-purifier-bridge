@@ -82,7 +82,7 @@ Sensor keys, named by the esphome-winix-c545 project (same MCU protocol):
 - **A21**: filter age in hours.
 - **P01**: filter lifetime in hours. It arrives in an **A240** message.
 - **filter_remaining**: `100 × (1 − A21/P01)`, computed by the sketch.
-- **A240 values** (P01, P04, V01, V02) are only sent when the purifier boots. The sketch saves them in the R4's EEPROM, so filter lifetime and % remaining survive an Arduino restart or OTA update.
+- **A240 values** (P01, P04, V01, V02) are only sent when the purifier boots. The sketch saves them in the R4's EEPROM, so filter lifetime and % remaining survive an Arduino restart or OTA update. While nothing is saved yet, the sketch uses the captured lifetime (6480 h). The MCU ignores requests for A240 while it's running; DEVICEREADY, CONNECT OK, DISCONNECTED→CONNECT OK, A241 and A242 were all tried. Debug topic `winix/set/mcu_line` sends any raw line to the MCU.
 - **A220**: a sensor-only update with S07/S08/S14. The sketch merges A210, A220, A230 and A240 into one `winix/state` JSON.
 - **A05**: still unknown.
 

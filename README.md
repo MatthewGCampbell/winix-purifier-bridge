@@ -77,7 +77,8 @@ MCU message types:
 | S14 | Ambient light | number |
 | E01 | Error code (A230) | 00 = none |
 | V01 | WiFi module version the MCU remembers | echoes the `MIB:OK` number, e.g. 7596 |
-| A05, P04 | unknown | 01, 60 on this unit |
+| A05 | unknown; seems to follow air quality | 01 when S07 = 01, 03 when S07 = 03 |
+| P04 | unknown | 60 on this unit |
 | V02 | MCU firmware | e.g. 1.0.2 |
 
 - **Confirmed on this unit** by capturing the app's commands: A02, A03, A04, A07.
