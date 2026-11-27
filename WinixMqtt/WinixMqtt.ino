@@ -28,7 +28,8 @@
 */
 #include <WiFiS3.h>
 #include <ArduinoMqttClient.h>
-#include <ArduinoOTA.h>                 // upload over WiFi (IDE network port "winix-r4")
+#include <ArduinoOTA.h>
+#include <EEPROM.h>                     // remembers A240 values (filter lifetime) across Arduino restarts                 // upload over WiFi (IDE network port "winix-r4")
 #include "arduino_secrets.h"
 
 // ---------- pins ----------
@@ -79,6 +80,34 @@ void kvMerge(const String& json) {
     i = v1 + 1;
   }
 }
+// The MCU only sends A240 (filter lifetime P01, versions) when *it* boots, so keep a copy in EEPROM.
+const int EE_MAGIC_ADDR = 0, EE_DATA_ADDR = 4;
+const uint32_t EE_MAGIC = 0x57494E58;      // "WINX"
+struct Saved { char p01[8]; char p04[8]; char v01[8]; char v02[12]; };
+void saveA240() {
+  Saved d = {};
+  kvGet("P01").toCharArray(d.p01, sizeof d.p01);
+  kvGet("P04").toCharArray(d.p04, sizeof d.p04);
+  kvGet("V01").toCharArray(d.v01, sizeof d.v01);
+  kvGet("V02").toCharArray(d.v02, sizeof d.v02);
+  EEPROM.put(EE_DATA_ADDR, d);
+  EEPROM.put(EE_MAGIC_ADDR, EE_MAGIC);
+  Serial.println(F("saved A240 (filter lifetime) to EEPROM"));
+}
+void loadA240() {
+  uint32_t magic = 0;
+  EEPROM.get(EE_MAGIC_ADDR, magic);
+  if (magic != EE_MAGIC) return;
+  Saved d;
+  EEPROM.get(EE_DATA_ADDR, d);
+  d.p01[7] = d.p04[7] = d.v01[7] = d.v02[11] = 0;
+  if (d.p01[0]) kvSet("P01", d.p01);
+  if (d.p04[0]) kvSet("P04", d.p04);
+  if (d.v01[0]) kvSet("V01", d.v01);
+  if (d.v02[0]) kvSet("V02", d.v02);
+  Serial.print(F("loaded filter lifetime from EEPROM: ")); Serial.println(d.p01);
+}
+
 // Merged JSON plus derived, human-friendly fields:
 //   aq_text          S07 indicator -> Good / Fair / Poor
 //   filter_remaining 100 * (1 - A21 / P01)   (only once P01 is known)
@@ -214,7 +243,9 @@ void handleMcuLine(const String& line) {
       return;
     }
     // A210 full state, A220 sensor update, A230 error code, A240 version + filter lifetime
+    String oldP01 = kvGet("P01");
     kvMerge(json);
+    if (type == "A240" && kvGet("P01") != oldP01) saveA240();
     lastState = kvJson(); lastStateMs = millis();
     awaitingSince = 0;
     setLink(true);
@@ -384,6 +415,7 @@ void ensureNetwork() {
     return;
   }
   publish(T_AVAIL, "online");
+  publish(BASE "/firmware", F(__DATE__ " " __TIME__));   // build stamp: confirms which upload is running
   publishDiscovery();
   publish(T_OEM, oemEnabled ? "ON" : "OFF");
   publish(T_LINK, purifierUp ? "online" : "offline");
@@ -456,6 +488,7 @@ void setup() {
   Serial.begin(115200);                // USB debug console
   Serial1.begin(115200);               // purifier MCU
   mqtt.onMessage(onMqtt);
+  loadA240();
   oemEnabled = true;                   // so setOem(false) below does the full takeover
   setOem(false);                       // take over from the OEM module
   delay(300);

@@ -82,6 +82,7 @@ Sensor keys, named by the esphome-winix-c545 project (same MCU protocol):
 - **A21**: filter age in hours.
 - **P01**: filter lifetime in hours. It arrives in an **A240** message.
 - **filter_remaining**: `100 × (1 − A21/P01)`, computed by the sketch.
+- **A240 values** (P01, P04, V01, V02) are only sent when the purifier boots. The sketch saves them in the R4's EEPROM, so filter lifetime and % remaining survive an Arduino restart or OTA update.
 - **A220**: a sensor-only update with S07/S08/S14. The sketch merges A210, A220, A230 and A240 into one `winix/state` JSON.
 - **A05**: still unknown.
 
@@ -92,6 +93,11 @@ The sketch includes ArduinoOTA. In the Arduino IDE, pick the network port **wini
 Mac-specific setup, already done:
 - `platform.local.txt` from `ArduinoOTA/extras/renesas` is copied into `~/Library/Arduino15/packages/arduino/hardware/renesas_uno/1.6.0/`. It must be copied again after a core update.
 - The bundled arduinoOTA 1.3.0 tool is Intel-only and segfaults on this Mac. It was replaced with the official 1.4.1 ARM64 build using `~/WinixArduino/update-arduinoOTA.sh`; the old tool is kept as `arduinoOTA.bak`. Run the script again if an Arduino AVR core update restores the old tool.
+
+Add `-t 60` to the `arduinoOTA` pattern in `platform.local.txt` (done on this Mac). The sketch is ~88 KB, and the tool's default 10 s timeout reports "Error flashing" even when the board does reboot. The sketch publishes its build time on `winix/firmware`, so you can confirm which upload is running.
+
+If `arduino-cli` says "port not found" (mDNS discovery flake), call the tool directly:
+`arduinoOTA -address <ip> -port 65280 -username arduino -password <pw> -sketch WinixMqtt.ino.bin -upload /sketch -b -t 60`
 
 Command line:
 `arduino-cli upload --fqbn arduino:renesas_uno:unor4wifi -p <arduino-ip> --protocol network --upload-field password=… ~/WinixArduino/WinixMqtt`
