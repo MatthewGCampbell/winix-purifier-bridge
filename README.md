@@ -77,12 +77,13 @@ MCU message types:
 | S14 | Ambient light | number |
 | E01 | Error code (A230) | 00 = none |
 | V01 | WiFi module version the MCU remembers | echoes the `MIB:OK` number, e.g. 7596 |
-| A05 | unknown; seems to follow air quality | 01 when S07 = 01, 03 when S07 = 03 |
+| A05 | Air-quality level, the Winix cloud API's "AQI" attribute | 01 good / 02 fair / 03 poor (04 very poor on some models). Follows S07 on this unit. |
 | P04 | unknown | 60 on this unit |
 | V02 | MCU firmware | e.g. 1.0.2 |
 
 - **Confirmed on this unit** by capturing the app's commands: A02, A03, A04, A07.
 - **Taken from the esphome-winix-c545 source:** the sensor and filter keys (S07, S08, S14, A21, P01).
+- **A05** is named `AQI` in hfern/winix, iprak/winix and regaw-leinad/homeassistant-winix-purifiers, all built on the Winix cloud API. Those projects also list A08 child lock, A09 indicator lamp, A15 timer, A16 brightness and S04 PM2.5 for other models. This C545-type unit has never reported them.
 - **After a power-up,** the MCU's first A220 reports `"S07":"1.0","S08":"0"` as a warm-up placeholder. The sketch normalises S07 to `"01"`.
 - **The purifier keeps its mode, fan and plasma settings** across a power cycle.
 

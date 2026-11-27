@@ -352,7 +352,8 @@ void publishDiscovery() {
   sensor("a21", "Filter age", "A21", ",\"dev_cla\":\"duration\",\"unit_of_meas\":\"h\",\"stat_cla\":\"measurement\",\"ent_cat\":\"diagnostic\"");
   sensor("filter_life", "Filter lifetime", "P01", ",\"dev_cla\":\"duration\",\"unit_of_meas\":\"h\",\"ent_cat\":\"diagnostic\"");
   sensor("filter_remaining", "Filter remaining", "filter_remaining", ",\"unit_of_meas\":\"%\",\"stat_cla\":\"measurement\",\"icon\":\"mdi:air-filter\"");
-  sensor("a05", "A05", "A05", ",\"ent_cat\":\"diagnostic\"");
+  // A05 = air-quality level in the main state (Winix cloud API "AQI"); same 01/02/03 scale as S07
+  sensor("a05", "Air quality level (A05)", "A05", ",\"ent_cat\":\"diagnostic\",\"icon\":\"mdi:air-filter\"");
   sensor("error", "Error code (E01)", "E01", ",\"ent_cat\":\"diagnostic\"");
   // Retire the old placeholder entity from the first version
   discoveryRemove("sensor", "s14");
