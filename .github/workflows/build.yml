@@ -1,0 +1,45 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  esphome:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: esphome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install ESPHome
+        run: pip install esphome==2026.11.1
+      - name: Example secrets with a throwaway key
+        run: |
+          cp secrets.example.yaml secrets.yaml
+          sed -i "s|REPLACE_WITH_BASE64_KEY|$(openssl rand -base64 32)|" secrets.yaml
+      - name: Compile the XIAO ESP32-C6 firmware from this checkout
+        run: esphome -s component_source components compile air-purifier.yaml
+      - name: Test the component against a simulated purifier
+        working-directory: esphome/test
+        run: |
+          esphome compile winix-host.yaml
+          python run_test.py
+
+  arduino:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Example secrets
+        run: cp arduino/WinixMqtt/arduino_secrets.example.h arduino/WinixMqtt/arduino_secrets.h
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: arduino:renesas_uno:unor4wifi
+          sketch-paths: |
+            - arduino/WinixMqtt
+          libraries: |
+            - name: ArduinoMqttClient
+            - name: ArduinoOTA

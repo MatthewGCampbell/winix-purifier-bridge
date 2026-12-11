@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Purifier Control</title>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="panel-config.js"></script>
 <style>
   :root {
     --bg: #f4f5f7; --card: #ffffff; --text: #1c1e21; --muted: #6b7280; --line: #e3e5e8;
@@ -140,7 +141,10 @@
     logEl.textContent = `${t}  ${line}\n` + logEl.textContent.slice(0, 20000);
   }
 
-  const client = mqtt.connect("ws://127.0.0.1:9001", { clientId: "panel-" + Math.random().toString(16).slice(2, 8) });
+  // Broker comes from panel-config.js (git-ignored, holds the login); without it, the local test broker.
+  const BROKER = window.WINIX_BROKER || { url: "ws://127.0.0.1:9001" };
+  const client = mqtt.connect(BROKER.url, { clientId: "panel-" + Math.random().toString(16).slice(2, 8),
+                                            username: BROKER.username, password: BROKER.password });
   client.on("connect", () => {
     $("broker").textContent = "broker: connected"; $("broker").className = "pill ok";
     client.subscribe(["winix/#"]);

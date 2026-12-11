@@ -39,10 +39,7 @@ All purifier signals are 5 V logic. The UNO R4 is a 5 V board, so you don't need
 
 - **Fan**: on/off, plus presets auto / low / medium / high / turbo / sleep.
 - **PlasmaWave** switch.
-- **Sensors**:
-  - S07: air quality
-  - S08: light
-  - S14, A21, A05, A03: raw values, with meanings still to confirm.
+- **Sensors**: air quality (Good / Fair / Poor), AQI, light level, filter age, filter lifetime, filter % remaining, air-quality level (A05), error code, purifier link.
 - **OEM WiFi module** switch (config): ON hands the purifier back to the original module and app.
 - **Refresh state** button.
 
@@ -54,6 +51,8 @@ Raw MQTT topics:
 | `winix/event` | from purifier | A230 / E01 events |
 | `winix/debug/rx` | from purifier | every MCU line |
 | `winix/set/raw` | to purifier | any attribute JSON, e.g. `{"A04":"03"}` |
+
+The full protocol write-up is in [`docs/protocol.md`](../../docs/protocol.md).
 
 ## Protocol notes (captured with the scope)
 
@@ -84,20 +83,20 @@ Sensor keys, named by the esphome-winix-c545 project (same MCU protocol):
 - **filter_remaining**: `100 × (1 − A21/P01)`, computed by the sketch.
 - **A240 values** (P01, P04, V01, V02) are only sent when the purifier boots. The sketch saves them in the R4's EEPROM, so filter lifetime and % remaining survive an Arduino restart or OTA update. While nothing is saved yet, the sketch uses the captured lifetime (6480 h). The MCU ignores requests for A240 while it's running; DEVICEREADY, CONNECT OK, DISCONNECTED→CONNECT OK, A241 and A242 were all tried. Debug topic `winix/set/mcu_line` sends any raw line to the MCU.
 - **A220**: a sensor-only update with S07/S08/S14. The sketch merges A210, A220, A230 and A240 into one `winix/state` JSON.
-- **A05**: still unknown.
+- **A05**: air-quality level, the Winix cloud API's "AQI" attribute. Follows S07 on this unit.
 
 ## Uploading over WiFi
 
 The sketch includes ArduinoOTA. In the Arduino IDE, pick the network port **winix-r4** and press Upload. The password is `SECRET_OTA_PASS` in `arduino_secrets.h`.
 
-Mac-specific setup, already done:
+Mac-specific setup:
 - `platform.local.txt` from `ArduinoOTA/extras/renesas` is copied into `~/Library/Arduino15/packages/arduino/hardware/renesas_uno/1.6.0/`. It must be copied again after a core update.
-- The bundled arduinoOTA 1.3.0 tool is Intel-only and segfaults on this Mac. It was replaced with the official 1.4.1 ARM64 build using `~/WinixArduino/update-arduinoOTA.sh`; the old tool is kept as `arduinoOTA.bak`. Run the script again if an Arduino AVR core update restores the old tool.
+- The bundled arduinoOTA 1.3.0 tool is Intel-only and segfaults on Apple silicon. Replace it with the official 1.4.1 ARM64 build using [`../update-arduinoOTA.sh`](../update-arduinoOTA.sh); the old tool is kept as `arduinoOTA.bak`. Run the script again if an Arduino AVR core update restores the old tool.
 
-Add `-t 60` to the `arduinoOTA` pattern in `platform.local.txt` (done on this Mac). The sketch is ~88 KB, and the tool's default 10 s timeout reports "Error flashing" even when the board does reboot. The sketch publishes its build time on `winix/firmware`, so you can confirm which upload is running.
+Add `-t 60` to the `arduinoOTA` pattern in `platform.local.txt`. The sketch is ~88 KB, and the tool's default 10 s timeout reports "Error flashing" even when the board does reboot. The sketch publishes its build time on `winix/firmware`, so you can confirm which upload is running.
 
 If `arduino-cli` says "port not found" (mDNS discovery flake), call the tool directly:
 `arduinoOTA -address <ip> -port 65280 -username arduino -password <pw> -sketch WinixMqtt.ino.bin -upload /sketch -b -t 60`
 
 Command line:
-`arduino-cli upload --fqbn arduino:renesas_uno:unor4wifi -p <arduino-ip> --protocol network --upload-field password=… ~/WinixArduino/WinixMqtt`
+`arduino-cli upload --fqbn arduino:renesas_uno:unor4wifi -p <arduino-ip> --protocol network --upload-field password=… arduino/WinixMqtt`

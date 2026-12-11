@@ -1,0 +1,90 @@
+# Builds the winix_bridge component as a native program on this computer, so
+# run_test.py can drive it against a fake purifier MCU. No hardware involved.
+esphome:
+  name: winix-host-test
+  friendly_name: Air Purifier
+
+host:
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+
+logger:
+  level: DEBUG
+
+api:
+  port: 6153
+  actions:
+    - action: send_raw
+      variables:
+        attrs: string
+      then:
+        - lambda: id(winix).send_attrs(attrs);
+    - action: send_line
+      variables:
+        line: string
+      then:
+        - lambda: id(winix).send_line(line);
+
+uart:
+  id: purifier_uart
+  port: /tmp/winix-fake-mcu # symlink to the fake MCU's pseudo-terminal, made by run_test.py
+  baud_rate: 115200
+
+winix_bridge:
+  id: winix
+  uart_id: purifier_uart
+  oem_reset_pin:
+    number: 20
+    mode:
+      output: true
+      open_drain: true
+
+fan:
+  - platform: winix_bridge
+    name: None
+
+switch:
+  - platform: winix_bridge
+    plasmawave:
+      name: PlasmaWave
+    oem_wifi:
+      name: OEM WiFi module
+
+binary_sensor:
+  - platform: winix_bridge
+    link:
+      name: Purifier link
+
+button:
+  - platform: winix_bridge
+    refresh:
+      name: Refresh state
+
+sensor:
+  - platform: winix_bridge
+    aqi:
+      name: AQI
+    light_level:
+      name: Light level
+    filter_age:
+      name: Filter age
+    filter_lifetime:
+      name: Filter lifetime
+    filter_remaining:
+      name: Filter remaining
+    air_quality_level:
+      name: Air quality level (A05)
+
+text_sensor:
+  - platform: winix_bridge
+    air_quality:
+      name: Air quality
+    error_code:
+      name: Error code (E01)
+    mode:
+      name: Mode
+    fan_speed:
+      name: Fan speed

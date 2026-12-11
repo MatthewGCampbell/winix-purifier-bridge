@@ -1,5 +1,16 @@
-# Real credentials - never commit. Copy arduino_secrets.example.h to arduino_secrets.h.
-WinixMqtt/arduino_secrets.h
+# Real credentials - never commit. Copy the *.example.* file next to each and fill it in.
+arduino/WinixMqtt/arduino_secrets.h
+arduino/panel-config.js
+esphome/secrets.yaml
+
+# Flash dumps and old local configs: they contain compiled-in WiFi / MQTT passwords and keys
+backup/
+
+# ESPHome virtualenv and build output
+esphome/.venv/
+esphome/.esphome/
+esphome/test/.esphome/
+
 __pycache__/
 *.pyc
 .DS_Store
