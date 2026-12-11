@@ -18,6 +18,7 @@
     raw: "text/Raw attribute",
     mode: "text_sensor/Mode",
     speed: "text_sensor/Fan Speed",
+    speedNum: "sensor/Fan Speed", // standalone (no external component) build: 1-3, turbo 4, sleep 0
     aq: "text_sensor/AQI Indicator",
     error: "text_sensor/Error code (E01)",
     aqi: "sensor/AQI",
@@ -28,6 +29,7 @@
     a05: "sensor/Air quality level (A05)",
   };
   const SPEED_CODE = { Low: "01", Medium: "02", High: "03", Turbo: "05", Sleep: "06" };
+  const SPEED_NAME = { 1: "Low", 2: "Medium", 3: "High", 4: "Turbo" };
 
   const css = `
   :root {
@@ -211,8 +213,11 @@
   const show = v => (v == null ? "–" : String(v));
 
   function render() {
-    const on = isOn(E.fan), mode = txt(E.mode), speed = txt(E.speed), plasma = isOn(E.plasma);
+    const on = isOn(E.fan), mode = txt(E.mode), plasma = isOn(E.plasma);
     const auto = mode === "Auto", aq = txt(E.aq);
+    // 0 is both "sleep" and "nothing reported", so only call it Sleep while running in manual.
+    const n = num(E.speedNum);
+    const speed = txt(E.speed) || (n == null ? null : SPEED_NAME[n] || (n === 0 && on && mode === "Manual" ? "Sleep" : null));
     $("s-power").textContent = on == null ? "–" : on ? "On" : "Off";
     $("s-mode").textContent = show(mode);
     $("s-fan").textContent = show(speed);
@@ -268,7 +273,7 @@
     });
     es.addEventListener("log", ev => {
       const line = String(ev.data).replace(/\x1b\[[0-9;]*m/g, "");
-      const m = line.match(/winix_bridge[^\]]*\]:\s*(.*)$/);
+      const m = line.match(/\[winix[^\]]*\]:\s*(.*)$/);
       if (m) log(m[1].replace(/^-> MCU:/, "to MCU  ").replace(/^<- MCU:/, "MCU     "));
     });
   }
