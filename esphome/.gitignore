@@ -1,0 +1,7 @@
+/.esphome/
+/test/.esphome/
+/.venv/
+/secrets.yaml
+# Local copies with keys written inline (e.g. for pasting into the Home Assistant ESPHome Device Builder)
+/*.ha-builder.yaml
+/.*.yaml

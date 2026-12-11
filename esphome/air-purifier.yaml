@@ -1,0 +1,158 @@
+# Winix PlasmaWave purifier bridge on a Seeed Studio XIAO ESP32-C6 (ESPHome).
+# Everything the UNO R4 WiFi sketch (../arduino/WinixMqtt) did, without MQTT.
+#
+#   cp secrets.example.yaml secrets.yaml    # then fill it in
+#   esphome run air-purifier.yaml           # first flash over USB, later over WiFi
+#
+# Working on the component from a clone of this repo? Build it from the local folder:
+#   esphome -s component_source components run air-purifier.yaml
+#
+# Wiring (the purifier is 5 V logic, the XIAO is 3.3 V: go through a BSS138-type level shifter):
+#   purifier MCU TX  -> shifter -> D7 / GPIO17  (UART RX)
+#   purifier MCU RX  <- shifter <- D8 / GPIO19  (UART TX)
+#   GND              -- GND
+#   shifter HV = purifier 5 V, LV = XIAO 3V3
+#   Q16 single leg (WiFi module RESETn) tied to GND on the purifier board
+# See README.md in this folder.
+
+substitutions:
+  component_source: github://MatthewGCampbell/winix-purifier-bridge@main
+
+esphome:
+  name: air-purifier
+  friendly_name: Air purifier
+
+esp32:
+  variant: esp32c6
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+# Every line to/from the purifier shows at DEBUG as "-> MCU:" / "<- MCU:".
+logger:
+  hardware_uart: USB_SERIAL_JTAG
+  level: DEBUG
+
+external_components:
+  - source: ${component_source}
+    components: [winix_bridge]
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+  # Debug helpers (were the MQTT winix/set/raw and winix/set/mcu_line topics).
+  # In Home Assistant: esphome.air_purifier_send_raw / esphome.air_purifier_send_line
+  actions:
+    - action: send_raw # e.g. attrs: '{"A04":"03"}'
+      variables:
+        attrs: string
+      then:
+        - lambda: id(winix).send_attrs(attrs);
+    - action: send_line # e.g. line: '*ICT*AWS_IND:CONNECT OK'
+      variables:
+        line: string
+      then:
+        - lambda: id(winix).send_line(line);
+
+ota:
+  - platform: esphome
+    encryption:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: Air purifier Fallback Hotspot
+    password: !secret fallback_ap_password
+
+captive_portal:
+
+# Control page served by the device itself: http://air-purifier.local/
+# panel/panel.js replaces the stock ESPHome page (same layout as the old MQTT control panel).
+web_server:
+  port: 80
+  version: 2
+  js_include: panel/panel.js
+  js_url: ""
+  css_url: ""
+
+# XIAO ESP32-C6 antenna switch: both LOW = on-board ceramic antenna.
+output:
+  - platform: gpio
+    id: rf_switch_enable
+    pin: GPIO3
+  - platform: gpio
+    id: rf_antenna_select
+    pin: GPIO14
+
+uart:
+  id: purifier_uart
+  rx_pin: GPIO17 # D7
+  tx_pin: GPIO19 # D8 (not D6/GPIO16: the boot ROM prints on that pin at reset)
+  baud_rate: 115200
+
+winix_bridge:
+  id: winix
+  uart_id: purifier_uart
+  default_filter_lifetime: 6480 # hours; used until the purifier reports its own
+
+fan:
+  - platform: winix_bridge
+    name: Air Purifier # on/off + presets auto / low / medium / high / turbo / sleep
+
+switch:
+  - platform: winix_bridge
+    plasmawave:
+      name: Plasmawave
+
+# Send any attribute change exactly like the cloud does, e.g. {"A04":"03"} (was winix/set/raw).
+text:
+  - platform: template
+    name: Raw attribute
+    id: raw_attribute
+    mode: text
+    optimistic: true
+    max_length: 120
+    entity_category: config
+    icon: mdi:code-json
+    set_action:
+      - lambda: id(winix).send_attrs(x);
+
+binary_sensor:
+  - platform: winix_bridge
+    link:
+      name: Purifier link
+
+button:
+  - platform: winix_bridge
+    refresh:
+      name: Refresh state
+
+sensor:
+  - platform: winix_bridge
+    aqi:
+      name: AQI
+    light_level:
+      name: Light Intensity
+    filter_age:
+      name: Filter Age
+    filter_lifetime:
+      name: Filter Lifetime
+    filter_remaining:
+      name: Filter remaining
+    air_quality_level:
+      name: Air quality level (A05)
+
+text_sensor:
+  - platform: winix_bridge
+    air_quality:
+      name: AQI Indicator
+    error_code:
+      name: Error code (E01)
+    mode:
+      name: Mode
+    fan_speed:
+      name: Fan Speed
+  - platform: version
+    name: Firmware
+    hide_timestamp: false
