@@ -37,7 +37,7 @@ The protocol was reverse-engineered with a Rigol DS1104Z Plus oscilloscope and a
 | GND (WIFI_TP1 GND pad) | Ground |
 
 - The purifier's signals are **5 V logic**.
-- **Q16 has to be shorted to GND. The bridge won't work without it.** Its single leg is the OEM WiFi module's enable line (RESETn), and while that line is high the module keeps talking on the same line. The photo below shows the short. The one alternative is to drive the leg low from a spare pin, which lets you switch the original app back on.
+- **Q16 has to be shorted to GND. The bridge won't work without it.** Its single leg is the OEM WiFi module's RESETn. Held low, it keeps the factory WiFi module switched off; left high, the module keeps talking on the same line. The photo below shows the short. The one alternative is to drive the leg low from a spare pin, which lets you switch the original app back on.
 - **Safety:** before connecting anything that is earthed (a computer, an oscilloscope) while the purifier is on mains, confirm that its low-voltage supply is isolated from mains.
 
 | Back of the board | Front of the board |
