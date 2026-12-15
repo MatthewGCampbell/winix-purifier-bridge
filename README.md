@@ -40,6 +40,11 @@ The protocol was reverse-engineered with a Rigol DS1104Z Plus oscilloscope and a
 - The OEM module has to be held in reset, or it keeps talking on the same line. Either drive Q16 from a spare pin (which lets you switch the original app back on) or link it to GND for good.
 - **Safety:** before connecting anything that is earthed (a computer, an oscilloscope) while the purifier is on mains, confirm that its low-voltage supply is isolated from mains.
 
+| Back of the board | Front of the board |
+|---|---|
+| <img src="docs/images/uart-taps-back.jpg" alt="Back of the purifier control board with the RX and TX points circled and a wire soldered to each" width="380"> | <img src="docs/images/uart-taps-front.jpg" alt="Front of the purifier control board with the RX and TX points circled beside the WFM60-SFP201 WiFi module" width="380"> |
+| RX and TX marked where the wires are soldered on. Q16, REG1 and the WIFI_TP1 pads are also in view. | RX and TX marked beside the WiFi module (WFM60-SFP201). |
+
 Board identification and the Q16 RESETn point follow [mill1000/esphome-winix-c545](https://github.com/mill1000/esphome-winix-c545). On this board revision the WiFi module sits on the opposite side from theirs, but the Q16 point is the same.
 
 Per-board wiring is in each build's README: [ESPHome](esphome/README.md#wiring), [Arduino](arduino/WinixMqtt/README.md#wiring).
